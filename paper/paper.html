@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Fidelity-Information Frontier for Speculative Evaluation at a Commit Boundary</title>
+<link rel="stylesheet" href="ieee.css">
+</head>
+<body>
+
+<div id="titleblock">
+<h1>The Fidelity&ndash;Information Frontier for Speculative Evaluation at a Commit Boundary</h1>
+<p>Hero Ozagho<br>
+<span style="font-style:italic">Ozagho Innovations, LLC, Irvine, California</span><br>
+ORCID 0009-0005-2220-325X</p>
+</div>
+
+<div id="abstract">
+<p><span class="lead">Abstract&mdash;</span>A system that must admit or reject a proposed action before it commits can obtain
+information no amount of passive observation provides, by executing the action
+speculatively in a discarded branch. Doing so costs latency, and the budget must be
+divided between how far each branch is advanced and how many branches are run. This
+paper measures that division. In a limit order book with reactive participants and a
+known ground truth obtained from paired runs under common random numbers, a
+high-fidelity branch yields 0.100 bits about an action's causal effect over a
+frozen-state estimate, with a 90% bootstrap interval of [0.057, 0.142]. Two structural
+results follow from a 24-rung sweep. Information is <em>not</em> monotone in fidelity: it
+peaks when the branch horizon equals the effect window of the decision and falls by 39%
+when the horizon is four times that window, so simulating further than the quantity
+being estimated makes the estimate worse. And depth dominates breadth at a tight budget
+by roughly a factor of twelve. With the horizon fixed, information in the branch count
+follows a saturating law with a half-saturation constant of 2.8 branches, so 25 branches
+recover 90% of what speculative evaluation can deliver. A null result is reported
+alongside: neither rung carries measurable information about the actor's hidden intent,
+because the simulated world responds to the action and not to the intent behind it. The
+usable criterion is therefore the action's measured effect, not its label.</p>
+
+<p><span class="lead">Keywords&mdash;</span>speculative execution; admission control; multi-fidelity simulation; value of information; limit order book; causal effect estimation.</p>
+</div>
+
+<div id="cols">
+
+<h2>1. Introduction</h2>
+
+<p class="first">Many computing systems contain a point past which a proposed action is
+irreversible. An order reaches a matching engine; a transaction commits; an autonomous
+agent issues a call that changes state it does not own. A system that wants to screen
+such actions must decide before that point, inside a deadline, and usually with no human
+available.</p>
+
+<p>The screening literature divides along a line that leaves a gap. Authorization
+mechanisms answer whether an actor is permitted to act, and say nothing about what the
+action will do. Passive statistical monitors answer what the observable record implies,
+and are confined to information the system has already volunteered. Neither can reach
+information that does not exist until the action is applied.</p>
+
+<p>A third option is available and little studied: apply the action in a copy of the
+system, advance that copy, read the consequence, and discard it. This is speculative
+execution used as an instrument rather than as an optimisation. It is the only way to
+observe an intervention's effect without committing the intervention, and it is
+expensive in exactly the resource the deadline rations.</p>
+
+<p>That expense raises a question with no answer in the literature. Given a fixed budget
+of simulated events, how should it be divided between the <em>depth</em> of each
+speculative branch and the <em>number</em> of branches? Multi-fidelity methods select
+among approximations by information gain per unit cost under a cumulative budget, and
+continuous fidelity spaces have been treated. But those methods are directed at finding
+the optimum of a function over a campaign of evaluations. They neither address a decision
+that recurs per action with its own wall-clock deadline, nor supply any rule relating a
+simulation's lookahead depth to the horizon of the quantity it estimates.</p>
+
+<p>This paper measures that division in a controlled environment where the ground truth
+is computable. The contributions are three measurements and one null result.</p>
+
+<h2>2. Setting</h2>
+
+<p class="first">Let an actor propose an action <span class="eq">a</span> at a commit
+boundary with deadline <span class="eq">&Delta;</span>. The quantity the admission
+decision depends on is the action's causal effect on a system observable, measured over
+an <em>effect window</em> <span class="eq">W</span>: the interval over which the
+consequence is defined. <span class="eq">W</span> is a property of the decision, fixed by
+the operator, not of the simulator.</p>
+
+<p>The deciding system may advance a copy of the system state by a <em>branch horizon</em>
+<span class="eq">H</span>, and may run <span class="eq">K</span> such branches. The cost
+is <span class="eq">KH</span> simulated events. The question is how to choose
+<span class="eq">(H, K)</span> under <span class="eq">KH &le; B</span> for a budget
+<span class="eq">B</span> set by the deadline.</p>
+
+<p>Information is reported throughout as the Gaussian mutual information implied by an
+out-of-sample coefficient of determination,
+<span class="eq">I = &minus;&frac12; log<sub>2</sub>(1 &minus; R&sup2;)</span>, computed
+on a 40% holdout, and quoted as the <em>gain</em> over a zero-depth estimate so that the
+contribution of the branches is isolated from what the pre-action state already
+reveals.</p>
+
+<h2>3. Environment</h2>
+
+<p class="first">The environment is a discrete-event limit order book with 160 price
+levels. Background participants post, cancel and execute; cancellation is proportional to
+resting depth, so the book reaches a steady state rather than accumulating into a wall.
+A reactive component shades each participant's price toward the heavy side of the book,
+which is what makes displayed depth worth posting falsely; with that component disabled
+the environment has no exploitable structure.</p>
+
+<p>At a decision point an actor posts a large passive order drawn from a fixed
+distribution. A hidden type <span class="eq">&Theta;</span> determines what the actor
+does next: a benign actor leaves the order resting, a manipulative actor cancels it after
+50 events. Both types draw their order from the same distribution, so the submission
+itself carries no information about intent by construction.</p>
+
+<p>Ground truth is the action's causal effect, obtained by running the environment
+forward twice from the same state under common random numbers &mdash; once with the
+action applied and once without &mdash; and differencing the time-averaged mid price.
+Each episode averages 32 such replications, which is what separates the systematic effect
+from path-divergence noise. The speculative branches never cancel, because the deciding
+system does not know <span class="eq">&Theta;</span>.</p>
+
+<p>Two measurement choices turned out to be load-bearing, and are reported because both
+initially produced a false negative. First, the terminal mid price is a random-walk
+endpoint and carries far more variance than the displacement being measured; the
+time-averaged mid over the window is the usable estimator. Second, the effect window must
+be held <em>fixed</em> while the branch horizon varies. In a first version the ground
+truth followed the horizon, so lengthening a branch also changed what it was predicting,
+and the central result of this paper was invisible.</p>
+
+<h2>4. The gain over a frozen-state estimate</h2>
+
+<p class="first">The zero-depth estimate applies the candidate order to a frozen copy of
+the book and reads a depth-weighted price, which responds to resting depth without any
+forward simulation. Against it, a 64-branch evaluation at the effect window yields
+<strong>+0.100 bits</strong>, replicated at +0.101 on an independent seed.</p>
+
+<p>Three runs of the same configuration returned 0.100, 0.127 and 0.145 bits, a spread
+large enough that a point estimate would misrepresent the result. Bootstrapping the
+holdout over 3,000 resamples gives a 90% interval of <strong>[0.057, 0.142]</strong>.
+The frozen-state rung itself contributes no measurable information: its role is triage,
+not estimation.</p>
+
+<p>The gain does not transfer cleanly to the decision. Agreement with the correct
+admit-or-reject call rose from 0.766 to 0.771 across the same comparison. Information
+about an effect and improvement in a thresholded decision are not the same quantity, and
+the second is the one an operator is paying for.</p>
+
+<h2>5. Information is not monotone in fidelity</h2>
+
+<figure>
+  <img src="figs/fig1_horizon.png" alt="Information gained against branch horizon" style="width:100%">
+  <caption><strong>Figure 1.</strong> Information about the action's causal effect
+  against branch horizon, one curve per branch count, effect window fixed at
+  <span class="eq">W = 250</span> events. Every branch count peaks at
+  <span class="eq">H = W</span>.</caption>
+</figure>
+
+<p class="first">Sweeping horizon and branch count against a fixed effect window gives
+the paper's central result. Information rises with horizon up to the effect window and
+<em>falls</em> beyond it. At 64 branches the gain runs 0.1445 at
+<span class="eq">H = W</span>, 0.1171 at <span class="eq">2W</span> and 0.0877 at
+<span class="eq">4W</span>: quadrupling the compute returns 61% of the information. The
+peak occurs at <span class="eq">H = W</span> for every branch count tested.</p>
+
+<p>The mechanism is straightforward once seen. Beyond the effect window the branch
+accumulates dynamics that are uncorrelated with the quantity being estimated, and that
+variance enters the estimator directly. The simulation is not merely wasting effort past
+<span class="eq">W</span>; it is averaging in noise.</p>
+
+<p>This refutes the concavity assumption that a ladder-shaped account of fidelity rests
+on. The failure is a peak, not a plateau, and a system that spends surplus budget on
+additional lookahead &mdash; the natural thing to do &mdash; degrades its own estimate.</p>
+
+<p>Two further consequences follow. Depth dominates breadth at a tight budget: one branch
+advanced 100 events returned 0.019 bits, while 64 branches advanced 10 events returned
+0.003 bits for six times the compute, a factor of roughly twelve in favour of depth. And
+total compute does not order the configurations, since two rungs of equal cost can differ
+by more than an order of magnitude in what they return. A controller that allocates by
+budget alone, without separating the two dimensions, will frequently buy the worse
+one.</p>
+
+<h2>6. Where breadth stops paying</h2>
+
+<figure>
+  <img src="figs/fig2_saturation.png" alt="Information gained against branch count" style="width:100%">
+  <caption><strong>Figure 2.</strong> Information against branch count at
+  <span class="eq">H = W</span>, with the fitted saturation law. Half-saturation at
+  <span class="eq">c = 2.8</span> branches.</caption>
+</figure>
+
+<p class="first">With the horizon fixed at the effect window, each branch supplies an
+independent sample of the consequence, so the estimator's error falls as
+<span class="eq">K</span> rises and the information approaches an asymptote set by how
+much of the outcome the pre-action state determines at all. Sweeping
+<span class="eq">K</span> from 1 to 512 over 2,000 decisions, the gain is well described
+by</p>
+
+<p style="text-align:center; text-indent:0" class="eq">
+G(K) = G<sub>&infin;</sub> &middot; K / (K + c)
+</p>
+
+<p>with <span class="eq">G<sub>&infin;</sub> = 0.1007</span> bits and
+<span class="eq">c = 2.79</span> branches. Eleven branches reach 80% of the asymptote,
+25 reach 90% and 53 reach 95%. Beyond 64 the measured curve is flat to within noise.</p>
+
+<p>The operative figure is that <strong>25 branches at a 250-event horizon &mdash; about
+6,250 simulated events &mdash; delivers 90% of what speculative evaluation can deliver
+for this decision.</strong> The largest configuration tested consumed twenty times that
+and returned no more. Since <span class="eq">c</span> is obtained from one offline sweep,
+the sufficient branch count follows in closed form as
+<span class="eq">K* = c f / (1 &minus; f)</span> for a target fraction
+<span class="eq">f</span>.</p>
+
+<h2>7. A null result: the branch says nothing about intent</h2>
+
+<p class="first">Mutual information between the actor's hidden type and every feature set
+tested &mdash; passive features, the frozen-state rung, the high-fidelity rung, and their
+combinations &mdash; was zero to within noise across all six runs, with estimated values
+between &minus;0.012 and +0.001 bits.</p>
+
+<p>This is structural rather than a matter of statistical power. Both types submit orders
+drawn from the same distribution, and the simulated world reacts to the order, not to the
+intention behind it. The branch reproduces the world's response; the world does not know
+the actor's intent either. No amount of fidelity recovers a quantity the simulated
+dynamics do not depend on.</p>
+
+<p>The consequence is a constraint on architecture, not merely a negative finding. A
+pre-commit gate of this kind cannot be built around a belief over hidden intent. It can
+be built around the action's measured effect, which is observable in the branch, requires
+no labels, and happens to be what a venue or operator is protecting in the first place.
+That also dissolves a practical obstacle, since no public dataset labels manipulation at
+this granularity and semi-synthetic labelling teaches a detector to find its own
+injections.</p>
+
+<h2>8. Threats to validity</h2>
+
+<p class="first"><strong>The environment is invented.</strong> Parameters were chosen for
+the study and the book is not calibrated against any venue. The ordering of the rungs and
+the location of the peak should be robust, since both follow from the relationship between
+the branch horizon and the effect window rather than from any parameter. The magnitudes
+should not be relied upon.</p>
+
+<p><strong>Branch fidelity is assumed correct.</strong> Supplying the branch with a wrong
+model of participant reactivity destroys most of its value: a branch assuming
+non-reactive counterparties recovered 6% of the correct branch's gain, below any useful
+threshold, and an over-reactive branch recovered 42%. Information is a function of
+<em>correct</em> fidelity, not of fidelity. In deployment this makes calibration the
+binding constraint rather than a preliminary.</p>
+
+<p><strong>A linear&ndash;Gaussian information measure.</strong> Reporting
+<span class="eq">&minus;&frac12; log<sub>2</sub>(1 &minus; R&sup2;)</span> assumes a
+linear predictor and Gaussian residuals. A non-linear estimator would raise all the
+values; there is no reason to expect it to move the peak, which is the result that
+matters.</p>
+
+<p><strong>One effect window.</strong> The claim that the peak sits at
+<span class="eq">H = W</span> is demonstrated at a single window. Establishing that the
+peak tracks <span class="eq">W</span> requires repeating the sweep at several windows, and
+that experiment has not been run.</p>
+
+<h2>9. Conclusion</h2>
+
+<p class="first">Speculative evaluation at a commit boundary buys information that passive
+observation cannot, and the budget it consumes should be spent according to two rules
+rather than one. Set the branch horizon equal to the decision's effect window and do not
+exceed it, since beyond that point additional simulation degrades the estimate. Then
+choose the branch count from the fitted saturation law, which in this environment puts the
+useful ceiling near 25 branches.</p>
+
+<p>The null result on intent is the more consequential finding for anyone building such a
+gate. A branch reveals what an action does, not what its author meant, and a system
+designed around the first is both buildable and measurable while one designed around the
+second is neither.</p>
+
+<h2>Artifacts</h2>
+
+<p class="first">The simulator, the analysis code and the complete run data are available
+at <span style="font-style:italic">github.com/heroza2000/Commit-Gating-Research</span>.
+All results reproduce bit for bit from a fixed seed; <code>run_all.sh</code> regenerates
+every number reported here.</p>
+
+<h2>Data availability</h2>
+
+<p class="first">No third-party or proprietary data was used. Every number in this paper
+derives from the simulator included with the code, and the generated datasets are
+published alongside it.</p>
+
+<h2>Disclosure statement</h2>
+
+<p class="first">The author reports no competing interests. A provisional patent
+application covering the allocation rules described in Sections 5 and 6 has been prepared
+by the author.</p>
+
+<h2>Funding</h2>
+
+<p class="first">This research received no external funding.</p>
+
+<h2>AI disclosure</h2>
+
+<p class="first">Analysis code, figures and manuscript drafting for this paper were
+produced with AI assistance (Claude, Anthropic). The author designed the study, specified
+the method and the measurement rules, verified every reported statistic against the source
+data, and takes full responsibility for the content.</p>
+
+<h2>References</h2>
+
+<ol>
+<li>Kandasamy, K., Dasarathy, G., Schneider, J. and P&oacute;czos, B. (2017).
+Multi-fidelity Bayesian optimisation with continuous approximations.
+<em>Proceedings of the 34th International Conference on Machine Learning</em>, PMLR 70,
+1799&ndash;1808.</li>
+<li>Song, J., Chen, Y. and Yue, Y. (2019). A general framework for multi-fidelity Bayesian
+optimization with Gaussian processes. <em>Proceedings of AISTATS</em>, PMLR 89.</li>
+<li>Chernoff, H. (1959). Sequential design of experiments.
+<em>Annals of Mathematical Statistics</em>, 30(3), 755&ndash;770.</li>
+<li>Byrd, D., Hybinette, M. and Balch, T. H. (2020). ABIDES: towards high-fidelity
+multi-agent market simulation. <em>Proceedings of the 2020 ACM SIGSIM Conference on
+Principles of Advanced Discrete Simulation</em>, 11&ndash;22.</li>
+<li>Wang, X. and Wellman, M. P. (2018). A cloaking mechanism to mitigate market
+manipulation. <em>Proceedings of IJCAI</em>.</li>
+<li>Wang, X., Hoang, C., Vorobeychik, Y. and Wellman, M. P. (2021). Spoofing the limit
+order book: a strategic agent-based analysis. <em>Games</em>, 12(2), 46.</li>
+<li>Pollak, M. and Tartakovsky, A. G. (2009). Optimality properties of the
+Shiryaev&ndash;Roberts procedure. <em>Statistica Sinica</em>, 19, 1729&ndash;1739.</li>
+<li>Ghafouri, A., Abbas, W., Vorobeychik, Y. and Koutsoukos, X. (2016). Optimal thresholds
+for anomaly-based intrusion detection in dynamical environments.
+<em>Proceedings of GameSec</em>.</li>
+</ol>
+
+</div>
+
+</body>
+</html>
