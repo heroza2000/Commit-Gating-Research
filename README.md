@@ -11,6 +11,70 @@ The design specification this serves lives in the Claude doc
 
 ---
 
+## Filing status
+
+**A US provisional patent application covering this work was filed on 27 December 2026.**
+
+| | |
+|---|---|
+| Application number | **64/235,374** |
+| Confirmation number | 1503 |
+| Patent Center number | 86766555 |
+| Docket | OZG-001 |
+| Filed | 27 December 2026, 2:36:24 PM ET |
+| Applicant / inventor | Hero Ozagho (filed personally, not through the LLC) |
+| Entity status | Small — $130, fee code 2005 |
+| Customer number | 261056 |
+| Title | Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary |
+
+**Non-provisional deadline: 27 December 2027.** No extensions exist. Missing it
+forfeits this priority date permanently.
+
+What the provisional claims: the two design rules measured here — horizon set to
+the effect window, branch count from the fitted saturation law — as a compute
+allocation method at a commit boundary. Claims 1-10, with the order book as one
+embodiment and agent calls, ledgers, industrial control and content platforms as
+others.
+
+What it does not claim: the privacy orientation and the Stackelberg framing, both
+dropped after the prior-art read. The intent-inference framing is dead for a
+separate reason, measured here — see the result below.
+
+Filed documents are in `patent/`. The USPTO file wrapper (ADS, specification,
+acknowledgement receipt with SHA-512 digests, payment receipt) is the
+authoritative record.
+
+### Release conditions, now met
+
+Publication was held because the EPO, CNIPA, JPO and KIPO apply absolute novelty —
+publishing before filing would have destroyed foreign rights irrecoverably. The
+US one-year grace period would have survived; the rest would not. With the filing
+receipt in hand:
+
+- the paper can go to SSRN
+- this repository can be made public
+- foreign access authorisation was granted in the ADS, so participating offices
+  can retrieve the application if priority is ever claimed abroad
+
+### Loose end for the non-provisional
+
+The specification's Brief Description of the Drawings describes FIG. 1-4, but no
+drawings were filed. Provisionals do not require them and the substance is in the
+text — FIG. 3 and FIG. 4 are the data already tabulated at [0027] and [0031],
+FIG. 1 and FIG. 2 are described in [0022] and the embodiment text. Add the four
+figures to the non-provisional.
+
+### Still outstanding
+
+- Attorney review of the specification before the non-provisional is drafted.
+- Freedom-to-operate read on the issued permit-before-finalization patent, before
+  any product work.
+- Assignment to Ozagho Innovations LLC, recorded separately with the USPTO. Costs
+  nothing today and keeps the LLC's finances out of any future entity-status
+  certification.
+
+---
+
 ## Result
 
 **The high rung buys +0.100 bits over the low rung** (replicated at +0.101 on a
@@ -111,6 +175,11 @@ for any estimator to predict, and every estimator looks equally bad.
 It sits under OneDrive, like the other research folders here, which has a history
 of deleting tracked PNGs. Once figures exist, stage by path when committing.
 Never `git add -A`.
+
+This is not hypothetical. Both figures under `paper/figs/` were deleted from disk
+within two hours of being committed on 27 December and had to be restored with
+`git checkout -- paper/figs/`. Git is the backup here, OneDrive is not. Check
+`git status` for unexpected ` D ` lines before trusting the working tree.
 
 ## The binary in this folder
 

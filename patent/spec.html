@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary</title>
+<link rel="stylesheet" href="spec.css">
+</head>
+<body>
+
+<h1>Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary</h1>
+
+<h2>Technical Field</h2>
+
+<p class="para"><span class="pn">[0001]</span>&nbsp;&nbsp;The invention relates to computing systems that must decide whether to admit a proposed action before that action commits, within a fixed time budget, and specifically to the allocation of finite computational resources to speculative evaluation of such actions.</p>
+
+<h2>Background</h2>
+
+<p class="para"><span class="pn">[0002]</span>&nbsp;&nbsp;Many computing systems contain a point at which a proposed action becomes irreversible: an order reaches a matching engine, a transaction commits to a ledger, an autonomous agent issues a call that changes external state. A system that wishes to screen such actions must decide before that point, within a deadline measured in microseconds to milliseconds, and typically without a human in the loop.</p>
+
+<p class="para"><span class="pn">[0003]</span>&nbsp;&nbsp;Existing approaches fall into three groups, none of which addresses the problem solved here.</p>
+
+<p class="para"><span class="pn">[0004]</span>&nbsp;&nbsp;Authorization gates bind a credential to a commit point using attestations, short-lived tokens, time-to-live limits and fail-closed state machines. These determine whether an actor is permitted to perform an action. They do not evaluate what the action will do, and they provide no benefit where the actor is fully authorized and the action is well formed.</p>
+
+<p class="para"><span class="pn">[0005]</span>&nbsp;&nbsp;Passive statistical monitors, including sequential change-detection procedures, accumulate observations of a system and raise an alarm when a statistic crosses a threshold. They are limited to information the system volunteers. They cannot obtain information that exists only as a consequence of performing the action, and they are not structured around a hard per-decision deadline.</p>
+
+<p class="para"><span class="pn">[0006]</span>&nbsp;&nbsp;Multi-fidelity evaluation methods select among approximations of differing cost to learn about an expensive objective, allocating a cumulative budget by information gain per unit cost. These are directed to locating the optimum of a function over a campaign of evaluations. They do not address a decision that recurs on every action, each with its own wall-clock deadline that truncates the procedure, and they provide no rule for setting an approximation's lookahead depth relative to the quantity being estimated.</p>
+
+<p class="para"><span class="pn">[0007]</span>&nbsp;&nbsp;The unaddressed problem is therefore: given a proposed action, a hard deadline, and a finite compute budget, how should that budget be spent to produce the most informative estimate of the action's consequence before the deadline expires. Spending it badly is costly. As set out below, a naive allocation consumes approximately twenty times the compute of the disclosed allocation for equivalent estimate quality, and certain allocations consume more compute while producing a worse estimate.</p>
+
+<h2>Summary</h2>
+
+<p class="para"><span class="pn">[0008]</span>&nbsp;&nbsp;Disclosed is a method and system for admitting or rejecting a proposed action at a commit boundary, in which the deciding system evaluates the action by executing it speculatively in one or more discarded branches, and allocates a bounded compute budget between the depth of each branch and the number of branches according to two rules that together reduce the compute required for a given estimate quality by approximately a factor of twenty relative to a naive allocation.</p>
+
+<p class="para"><span class="pn">[0009]</span>&nbsp;&nbsp;The improvement is to the operation of the computing system itself: the same decision quality is reached with substantially less computation, and within a deadline that a naive allocation would miss. The method is not confined to any application domain.</p>
+
+<p class="para"><span class="pn">[0010]</span>&nbsp;&nbsp;The first rule concerns depth. The system determines an effect window, being the interval over which the consequence relevant to the admission decision is measured, and sets each speculative branch's simulated horizon equal to that window. Extending a branch beyond the effect window is not merely wasteful; it degrades the estimate, because the additional simulated interval contributes variance uncorrelated with the quantity being estimated. In the supporting experiments, quadrupling the horizon beyond the effect window cost 39 percent of the information gained while consuming four times the compute.</p>
+
+<p class="para"><span class="pn">[0011]</span>&nbsp;&nbsp;The second rule concerns breadth. With depth fixed, the information obtained from additional branches follows a saturating law of the form</p>
+
+<p class="eqn">G(K) = G<sub>&infin;</sub> &times; K / (K + c)</p>
+
+<p class="para"><span class="pn">[0012]</span>&nbsp;&nbsp;where K is the branch count and c a half-saturation constant estimated from a calibration sweep. The system selects the smallest K attaining a chosen fraction of the asymptote. In the supporting experiments c was 2.8 branches; eleven branches reached 80 percent of the asymptote, twenty-five reached 90 percent, and beyond sixty-four the curve was flat to within measurement noise.</p>
+
+<p class="para"><span class="pn">[0013]</span>&nbsp;&nbsp;Together these give a closed-form budget: horizon equal to the effect window, branch count from the saturation law. In the supporting embodiment this was approximately 6,250 simulated events per decision, against 128,000 for the largest configuration tested, which produced no better estimate.</p>
+
+<p class="para"><span class="pn">[0014]</span>&nbsp;&nbsp;A further disclosed element is a two-stage arrangement in which a zero-depth evaluation computed from the frozen state of the system acts as a first-stage filter, with speculative branches spawned only where that evaluation leaves the decision uncertain. A further element adds calibrated noise to the timing and content of the system's observable response, so that an actor interacting with the system cannot infer the admission policy from the responses it receives.</p>
+
+<h2>Detailed Description</h2>
+
+<h3>Definitions</h3>
+
+<p class="para"><span class="pn">[0015]</span>&nbsp;&nbsp;Commit boundary: a point in a computing system beyond which a proposed action takes effect on state that the system does not control or cannot cheaply reverse.</p>
+
+<p class="para"><span class="pn">[0016]</span>&nbsp;&nbsp;Deadline, denoted &Delta;: the wall-clock interval available between receipt of the proposed action and the commit boundary. A decision not reached within &Delta; is no decision; the action either commits by default or is rejected by default, according to configuration.</p>
+
+<p class="para"><span class="pn">[0017]</span>&nbsp;&nbsp;Effect window, denoted W: the interval, measured in system events or in time, over which the consequence that the admission decision depends upon is defined. W is a property of the decision, not of the simulator.</p>
+
+<p class="para"><span class="pn">[0018]</span>&nbsp;&nbsp;Speculative branch: a copy of the system state in which the proposed action is applied and the system is advanced forward, whose results inform the decision and are then discarded without reaching the commit boundary.</p>
+
+<p class="para"><span class="pn">[0019]</span>&nbsp;&nbsp;Branch horizon, denoted H: the interval by which each speculative branch is advanced. Branch count, denoted K: the number of speculative branches evaluated for one decision.</p>
+
+<h3>The Three-Action Gate</h3>
+
+<p class="para"><span class="pn">[0020]</span>&nbsp;&nbsp;On receipt of a proposed action, the system selects among three actions rather than two: commit, being passing the action to the commit boundary; reject, being refusing it; and evaluate, being spawning K speculative branches of horizon H, obtaining an estimate of the action's effect, and then committing or rejecting.</p>
+
+<p class="para"><span class="pn">[0021]</span>&nbsp;&nbsp;The third action distinguishes this system from an authorization gate. It is an information-acquisition step whose observation is the outcome of performing the action itself, obtained without performing it on committed state. No quantity of passive observation substitutes for it, because the information does not exist until the action is applied.</p>
+
+<h3>Execution Sequence</h3>
+
+<p class="para"><span class="pn">[0022]</span>&nbsp;&nbsp;In one embodiment the system performs the following steps. First, receive a proposed action a with deadline &Delta;. Second, compute a zero-depth estimate from the frozen system state. Third, if that estimate places the decision outside a configured uncertainty band, commit or reject at once and stop. Fourth, determine the effect window W for this decision class. Fifth, set the branch horizon H equal to W, and do not set H greater than W. Sixth, compute the affordable branch count as the floor of the quantity (&Delta; less overhead) multiplied by the system's simulated-event throughput and divided by H. Seventh, compute the saturation branch count as c multiplied by f and divided by the quantity one less f, for a configured fraction f of the asymptote, using the half-saturation constant c obtained from calibration. Eighth, set K to the lesser of the affordable branch count and the saturation branch count. Ninth, copy the system state K times, apply a in each copy, and advance each copy by H. Tenth, combine the K outcomes into an effect estimate. Eleventh, commit or reject by comparing the estimate against a threshold derived from the relative cost of a wrongly rejected benign action and a wrongly admitted harmful one. Twelfth, discard all branches.</p>
+
+<p class="para"><span class="pn">[0023]</span>&nbsp;&nbsp;The eighth step is the substance of the allocation. A system that omits it either overruns its deadline or acquires branches that return no additional information.</p>
+
+<h3>First-Stage Filter</h3>
+
+<p class="para"><span class="pn">[0024]</span>&nbsp;&nbsp;The zero-depth estimate is computed by applying the proposed action to a copy of the frozen system state and reading a state-derived quantity that responds to the action without any forward simulation. In the order-book embodiment described below this is a depth-weighted price. Its cost is negligible beside a speculative branch.</p>
+
+<p class="para"><span class="pn">[0025]</span>&nbsp;&nbsp;In the supporting experiments this filter contributed no measurable information about the effect on its own. Its function is triage rather than estimation: it is inexpensive enough to run on every action, and where the decision is already determined it avoids spawning branches at all. Its value lies in the budget it conserves.</p>
+
+<h3>The Horizon Rule</h3>
+
+<p class="para"><span class="pn">[0026]</span>&nbsp;&nbsp;The branch horizon is set equal to the effect window and is not permitted to exceed it. A practitioner given a compute budget and a simulator would reasonably assume that simulating further ahead can only help, or at worst waste effort. It does neither. Beyond the effect window the estimate degrades, because the additional simulated interval contributes variance uncorrelated with the quantity being estimated, and that variance enters the estimator directly.</p>
+
+<p class="para"><span class="pn">[0027]</span>&nbsp;&nbsp;Supporting measurements were obtained in an order-book embodiment having a 250-event effect window, over 1,500 decisions, with information measured out of sample against the action's true causal effect. Values below are in bits of information about the realized effect, relative to a zero-depth estimate.</p>
+
+<table>
+<tr><th>Branches K</th><th>H = W/10</th><th>H = W/5</th><th>H = W/2.5</th><th>H = W</th><th>H = 2W</th><th>H = 4W</th></tr>
+<tr><td class="n">1</td><td class="n">&minus;0.0113</td><td class="n">&minus;0.0047</td><td class="n">0.0194</td><td class="n">0.0285</td><td class="n">0.0246</td><td class="n">0.0278</td></tr>
+<tr><td class="n">4</td><td class="n">0.0034</td><td class="n">0.0134</td><td class="n">0.0522</td><td class="n">0.0946</td><td class="n">0.0718</td><td class="n">0.0592</td></tr>
+<tr><td class="n">16</td><td class="n">0.0078</td><td class="n">0.0190</td><td class="n">0.0710</td><td class="n">0.1181</td><td class="n">0.1004</td><td class="n">0.0765</td></tr>
+<tr><td class="n">64</td><td class="n">0.0085</td><td class="n">0.0225</td><td class="n">0.0774</td><td class="n">0.1445</td><td class="n">0.1171</td><td class="n">0.0877</td></tr>
+</table>
+
+<p class="para"><span class="pn">[0028]</span>&nbsp;&nbsp;Every branch count attains its maximum at H equal to W. At 64 branches, a horizon of 4W returns 61 percent of the information for four times the compute.</p>
+
+<p class="para"><span class="pn">[0029]</span>&nbsp;&nbsp;Two consequences follow that a practitioner would not anticipate. First, depth is worth substantially more than breadth at a constrained budget: one branch at a horizon of 100 events returned 0.0194 bits for 100 simulated events, whereas 64 branches at a horizon of 10 events returned 0.0026 bits for 640 simulated events, a factor of approximately twelve in favour of depth. Second, total compute does not order the configurations, since two configurations of equal cost may differ by more than an order of magnitude in the information returned; a system that allocates by total budget without separating the two dimensions will frequently select the inferior configuration.</p>
+
+<h3>The Branch-Count Rule</h3>
+
+<p class="para"><span class="pn">[0030]</span>&nbsp;&nbsp;With the horizon fixed at the effect window, each branch supplies an independent sample of the action's consequence, so the estimator's error decreases as the branch count increases and the information gained approaches an asymptote determined by how much of the outcome is determined by the pre-action state. Fitting the saturation law to a calibration sweep yields both the asymptote and the half-saturation constant, from which the smallest sufficient branch count follows in closed form as</p>
+
+<p class="eqn">K*(f) = c &times; f / (1 &minus; f)</p>
+
+<p class="para"><span class="pn">[0031]</span>&nbsp;&nbsp;for a target fraction f of the asymptote. Supporting measurements over 2,000 decisions, with horizon fixed at the effect window, are given below.</p>
+
+<table>
+<tr><th>Branches K</th><th>Simulated events</th><th>Information gained (bits)</th><th>Added by this doubling</th></tr>
+<tr><td class="n">1</td><td class="n">250</td><td class="n">0.0187</td><td class="n">&mdash;</td></tr>
+<tr><td class="n">2</td><td class="n">500</td><td class="n">0.0474</td><td class="n">0.0287</td></tr>
+<tr><td class="n">4</td><td class="n">1,000</td><td class="n">0.0644</td><td class="n">0.0170</td></tr>
+<tr><td class="n">8</td><td class="n">2,000</td><td class="n">0.0686</td><td class="n">0.0042</td></tr>
+<tr><td class="n">16</td><td class="n">4,000</td><td class="n">0.0826</td><td class="n">0.0140</td></tr>
+<tr><td class="n">32</td><td class="n">8,000</td><td class="n">0.0989</td><td class="n">0.0163</td></tr>
+<tr><td class="n">64</td><td class="n">16,000</td><td class="n">0.1003</td><td class="n">0.0013</td></tr>
+<tr><td class="n">128</td><td class="n">32,000</td><td class="n">0.0996</td><td class="n">&minus;0.0006</td></tr>
+<tr><td class="n">256</td><td class="n">64,000</td><td class="n">0.0976</td><td class="n">&minus;0.0020</td></tr>
+<tr><td class="n">512</td><td class="n">128,000</td><td class="n">0.0959</td><td class="n">&minus;0.0018</td></tr>
+</table>
+
+<p class="para"><span class="pn">[0032]</span>&nbsp;&nbsp;The fitted asymptote was 0.1007 bits with a half-saturation constant of 2.8 branches. Eleven branches reach 80 percent of the asymptote, twenty-five reach 90 percent, and fifty-three reach 95 percent. Beyond sixty-four branches the curve is flat to within measurement noise. The operative figure is that twenty-five branches at a 250-event horizon, approximately 6,250 simulated events, delivers 90 percent of what speculative evaluation can deliver for this decision, whereas the largest configuration tested consumed twenty times that and returned no more.</p>
+
+<p class="para"><span class="pn">[0033]</span>&nbsp;&nbsp;The constant c is specific to the embodiment and is obtained by a calibration sweep performed once per deployment, offline, and repeated when the environment changes materially. The disclosed method includes that calibration step.</p>
+
+<h3>Embodiment in an Electronic Limit Order Book</h3>
+
+<p class="para"><span class="pn">[0034]</span>&nbsp;&nbsp;In this embodiment the commit boundary is a matching engine. A participant submits an order; the system is interposed between the gateway and the engine with a deadline of a few hundred microseconds.</p>
+
+<p class="para"><span class="pn">[0035]</span>&nbsp;&nbsp;The frozen-state quantity used by the first-stage filter is a depth-weighted price computed from the order book with the candidate order inserted. A speculative branch copies the book and advances it by simulated events drawn from a calibrated model of the other participants, including their reaction to displayed depth. The effect window is the interval over which the venue defines price displacement, here 250 events. The measured effect is the difference in time-averaged mid price between branches with and without the candidate order, advanced under common pseudo-random sequences. The decision threshold is derived from the venue's relative cost of rejecting a legitimate order against admitting one that displaces price.</p>
+
+<h3>Perturbation of the Observable Response</h3>
+
+<p class="para"><span class="pn">[0036]</span>&nbsp;&nbsp;In a further embodiment the system perturbs its own observable behaviour. An actor interacting with the system observes the latency of its own actions; because evaluated actions take longer than directly committed ones, latency discloses the evaluation policy, and an actor that recovers the policy can shape actions to fall below the evaluation threshold.</p>
+
+<p class="para"><span class="pn">[0037]</span>&nbsp;&nbsp;The system therefore equalizes or randomizes the observable response such that the distribution of responses to any two actions differing in a single submission attribute is bounded within a factor set by a configured parameter. Mechanisms include padding every decision to the full deadline, randomizing the evaluation determination rather than thresholding it, and adding calibrated noise to the decision statistic before comparison. Each trades estimate quality or throughput for resistance to policy inference, and the operating point is configurable.</p>
+
+<h3>Further Embodiments</h3>
+
+<p class="para"><span class="pn">[0038]</span>&nbsp;&nbsp;The method is not specific to order books. The same structure applies wherever a proposed action must be screened before an irreversible commit under a deadline. In one such embodiment an autonomous software agent proposes a call that changes external state, the branch is a sandboxed execution, and the effect window is the interval over which the call's downstream effects are judged. In another, a database or distributed ledger admits a transaction, the branch is a speculative apply, and the effect window spans the transactions that would observe it. In another, an industrial control system admits a setpoint change, the branch is a plant-model rollout, and the effect window is the settling time of the controlled variable. In another, a content or communications platform admits a post or message, the branch models propagation, and the effect window is the interval over which reach is measured. In each case the effect window is a property of the decision, and both disclosed rules apply unchanged.</p>
+
+<h2>Brief Description of the Drawings</h2>
+
+<p class="para"><span class="pn">[0039]</span>&nbsp;&nbsp;FIG. 1 is a block diagram of the system, showing a gateway, the admission system, a branch executor, a state store, and the commit boundary, including the path by which branches are discarded.</p>
+
+<p class="para"><span class="pn">[0040]</span>&nbsp;&nbsp;FIG. 2 is a flowchart of the execution sequence of paragraph [0022], showing the first-stage filter as a decision point and the deadline as a bound on the evaluate path.</p>
+
+<p class="para"><span class="pn">[0041]</span>&nbsp;&nbsp;FIG. 3 is a plot of information gained against branch horizon, with one curve per branch count and the effect window marked, showing the maximum at a horizon equal to the effect window and the decline beyond it.</p>
+
+<p class="para"><span class="pn">[0042]</span>&nbsp;&nbsp;FIG. 4 is a plot of information gained against branch count at a horizon equal to the effect window, with the fitted saturation curve, its asymptote, and the 80, 90 and 95 percent points marked.</p>
+
+<h2>Claims</h2>
+
+<ol class="claims">
+<li>1. A computer-implemented method of admitting a proposed action at a commit boundary, comprising: receiving a proposed action and a deadline before which the action commits; determining an effect window for the decision, the effect window being the interval over which a consequence relevant to the admission decision is defined; setting a branch horizon equal to the effect window; determining a branch count as the lesser of (a) the number of branches of the branch horizon affordable within the deadline at a simulated-event throughput of the system, and (b) a saturation branch count computed from a previously fitted saturation law relating information gained to branch count; instantiating the branch count of copies of a state of the system; applying the proposed action in each copy; advancing each copy by the branch horizon; computing an estimate of an effect of the proposed action from the advanced copies; admitting or rejecting the proposed action according to the estimate; and discarding the copies without committing them.</li>
+
+<li>2. The method of claim 1, wherein the saturation law is of the form G(K) equals G-infinity multiplied by K and divided by the sum of K and c, and the saturation branch count is c multiplied by f and divided by one less f, for a configured fraction f.</li>
+
+<li>3. The method of claim 1, further comprising computing a zero-depth estimate from the state of the system with the proposed action applied and without advancement, and performing the setting, determining, instantiating, applying, advancing, computing, admitting and discarding steps only where the zero-depth estimate falls within a configured uncertainty band.</li>
+
+<li>4. The method of claim 1, wherein the estimate is a difference between a quantity measured in the advanced copies and the same quantity measured in copies advanced without the proposed action applied, the two sets of copies being advanced under common pseudo-random sequences.</li>
+
+<li>5. The method of claim 1, wherein the branch horizon is not permitted to exceed the effect window irrespective of deadline slack remaining.</li>
+
+<li>6. The method of claim 1, further comprising fitting the saturation law by a calibration sweep over branch counts, performed offline and repeated upon a detected change in the environment.</li>
+
+<li>7. The method of claim 1, further comprising perturbing an observable response of the system such that a distribution of observable responses to any two proposed actions differing in a single submission attribute is bounded within a configured factor.</li>
+
+<li>8. The method of claim 7, wherein the perturbing comprises one or more of padding each response to the deadline, randomizing the determination of the branch count, and adding calibrated noise to the estimate before comparison.</li>
+
+<li>9. A system comprising one or more processors and memory storing instructions that, when executed, cause the system to perform the method of any one of claims 1 to 8.</li>
+
+<li>10. A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform the method of any one of claims 1 to 8.</li>
+</ol>
+
+</body>
+</html>
