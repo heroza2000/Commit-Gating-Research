@@ -117,3 +117,61 @@ Never `git add -A`.
 `sim-linux-x64` was built and verified in the Linux VM beside the desktop app, not
 on Windows. It will not run in Positron. Build your own with gcc there; the
 numbers are deterministic and reproduce bit for bit across machines.
+
+---
+
+# The fidelity frontier (27 December)
+
+Sweeping the fork over 24 rungs — paths x horizon — against a **fixed** 250-event
+effect window. `frontier.c` covers horizons 1 to 250, `frontier2.c` horizons 25 to
+1000. Both checkpoint one set of paths per episode, so every rung comes from the
+same simulation rather than 24 separate runs.
+
+## Fidelity is two-dimensional, and the ladder is not a ladder
+
+**Horizon dominates paths by an order of magnitude.** One path simulated 100
+events forward buys +0.019 bits. Sixty-four paths simulated 10 events forward buy
++0.003 bits for six times the compute.
+
+**Information is not monotone in fidelity.** Every path count peaks at horizon
+250 and declines after it:
+
+| paths | h=25 | h=50 | h=100 | **h=250** | h=500 | h=1000 |
+|---|---|---|---|---|---|---|
+| 1  | -0.0113 | -0.0047 | 0.0194 | **0.0285** | 0.0246 | 0.0278 |
+| 4  | 0.0034 | 0.0134 | 0.0522 | **0.0946** | 0.0718 | 0.0592 |
+| 16 | 0.0078 | 0.0190 | 0.0710 | **0.1181** | 0.1004 | 0.0765 |
+| 64 | 0.0085 | 0.0225 | 0.0774 | **0.1445** | 0.1171 | 0.0877 |
+
+Simulating further than the quantity being predicted dilutes the estimate with
+dynamics irrelevant to it. This refutes the concavity assumption the fidelity-ladder
+claim rests on — the failure is a peak, not a plateau.
+
+**The design rule: set the fork horizon to the decision's effect window, then
+spend whatever budget is left on paths.**
+
+**No knee below the budget tested.** Along the paths axis at the right horizon the
+curve is still climbing at 64 paths, so the sweep does not yet say where to stop
+spending. Next measurement, no new machinery needed.
+
+## A third trap
+
+In the first version of this sweep the ground truth followed the fork's horizon,
+so lengthening the fork also changed what it was predicting. The peak was
+invisible and the two sweeps were not comparable. Fixing the effect window at 250
+events regardless of fork depth is what made the structure appear. The window is
+now the last argument to both binaries and should stay fixed across any sweep.
+
+## Running the sweep
+
+```
+gcc -O3 -march=native -o frontier  frontier.c  -lm
+gcc -O3 -march=native -o frontier2 frontier2.c -lm
+./frontier  2500 1.0 1500 50 12345 32 250 > frontier_fine.csv
+./frontier2 1500 1.0 1500 50 12345 32 250 > frontier_long.csv
+python3 frontier.py frontier_fine.csv frontier_fine_points.csv
+```
+
+Arguments: episodes, beta, warm-up, cancel-at, seed, ground-truth replications,
+effect window. The grids are compile-time constants (`HS`, `KS`) near the top of
+the sweep section.

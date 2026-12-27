@@ -4,3 +4,7 @@ sim-linux-x64
 *.o
 __pycache__/
 *.pyc
+frontier
+frontier2
+frontier.exe
+frontier2.exe
