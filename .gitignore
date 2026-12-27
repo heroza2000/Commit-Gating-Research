@@ -1,0 +1,6 @@
+sim
+sim.exe
+sim-linux-x64
+*.o
+__pycache__/
+*.pyc
