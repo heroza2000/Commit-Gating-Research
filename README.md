@@ -175,3 +175,58 @@ python3 frontier.py frontier_fine.csv frontier_fine_points.csv
 Arguments: episodes, beta, warm-up, cancel-at, seed, ground-truth replications,
 effect window. The grids are compile-time constants (`HS`, `KS`) near the top of
 the sweep section.
+
+---
+
+# Where to stop spending, and what the number is worth (27 December)
+
+## Paths saturate fast
+
+Sweeping 1 to 512 paths at the optimal horizon (`frontier3.c`, `paths.py`). The
+gain follows the Monte-Carlo form `G(K) = G_inf * K / (K + c)`, fitted ceiling
+**+0.1007 bits**, half-saturation **c = 2.8 paths**.
+
+| paths | events | gain | added by this doubling |
+|---|---|---|---|
+| 1 | 250 | +0.0187 | — |
+| 2 | 500 | +0.0474 | +0.0287 |
+| 4 | 1,000 | +0.0644 | +0.0170 |
+| 8 | 2,000 | +0.0686 | +0.0042 |
+| 16 | 4,000 | +0.0826 | +0.0140 |
+| 32 | 8,000 | +0.0989 | +0.0163 |
+| 64 | 16,000 | +0.1003 | +0.0013 |
+| 128 | 32,000 | +0.0996 | -0.0006 |
+| 256 | 64,000 | +0.0976 | -0.0020 |
+| 512 | 128,000 | +0.0959 | -0.0018 |
+
+Beyond 64 paths the curve is flat to within noise — the small declines are not
+meaningful. From the fit: 80% of the ceiling at 11 paths, 90% at 25, 95% at 53.
+
+**The fork budget is now a number: horizon = the decision's effect window,
+25 paths, about 6,250 simulated events per decision. Spending eight times that
+buys a further 5%.**
+
+## The headline needs an interval, not a point
+
+Three runs of the same 64 x 250 configuration returned 0.100, 0.127 and 0.145
+bits. That spread is large beside a 0.05 threshold. Bootstrapping the held-out
+set over 3,000 resamples (`ci.py`):
+
+- point estimate **+0.100 bits**, 90% interval **[0.057, 0.142]**
+- P(true gain below the 0.05 kill threshold) = **2.5%**
+- P(true gain reaches the 0.20 full-plan band) = **0%**
+
+The middle-band verdict holds with a stated error bar, and the second line closes
+a question the decision rule left open: this was never going to reach the
+full-plan band, so the narrowed scope was correct rather than merely cautious.
+
+Quote the interval, not the point.
+
+## Running these
+
+```
+gcc -O3 -march=native -o frontier3 frontier3.c -lm
+./frontier3 2000 1.0 1500 50 12345 32 250 > paths.csv
+python3 paths.py paths.csv paths_points.csv
+python3 ci.py
+```
