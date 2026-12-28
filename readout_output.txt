@@ -1,0 +1,43 @@
+(1) READOUT WINDOW, SIMULATION DEPTH HELD AT 1000 EVENTS PER BRANCH
+    every number below cost the same compute: K branches x 1000 events
+
+ branches    avg 25    avg 50   avg 100   avg 250   avg 500  avg 1000
+        1   -0.0113   -0.0047   +0.0194   +0.0285   +0.0246   +0.0278
+        4   +0.0034   +0.0134   +0.0522   +0.0946   +0.0718   +0.0592
+       16   +0.0078   +0.0190   +0.0710   +0.1181   +0.1004   +0.0765
+       64   +0.0085   +0.0225   +0.0774   +0.1445   +0.1171   +0.0877
+
+    at 64 branches: averaging the first 250 gives +0.1445 bits,
+    averaging all 1000 of the SAME paths gives +0.0877 bits
+    -> 39% of the information is destroyed by the
+       readout, not by the simulation. The deeper branch still contained it.
+
+(2) ISO-BUDGET FRONTIER  (B = K x H, the notional cost of stopping at H)
+
+  budget  best H  best K      gain   runners-up
+      25      25       1   -0.0113   
+      50      50       1   -0.0047   
+     100     100       1   +0.0194   H25xK4=+0.0034
+     200      50       4   +0.0134   
+     250     250       1   +0.0285   
+     400     100       4   +0.0522   H25xK16=+0.0078
+     500     500       1   +0.0246   
+     800      50      16   +0.0190   
+    1000     250       4   +0.0946   H1000xK1=+0.0278
+    1600     100      16   +0.0710   H25xK64=+0.0085
+    2000     500       4   +0.0718   
+    3200      50      64   +0.0225   
+    4000     250      16   +0.1181   H1000xK4=+0.0592
+    6400     100      64   +0.0774   
+    8000     500      16   +0.1004   
+   16000     250      64   +0.1445   H1000xK16=+0.0765
+   32000     500      64   +0.1171   
+   64000    1000      64   +0.0877   
+
+(3) DEPTH vs BREADTH AT MATCHED COMPUTE
+  B=   100: H100xK1=+0.0194 vs H25xK4=+0.0034  ratio   5.7x
+  B=   400: H100xK4=+0.0522 vs H25xK16=+0.0078  ratio   6.7x
+  B=  1000: H1000xK1=+0.0278 vs H250xK4=+0.0946  ratio   0.3x
+  B=  1600: H100xK16=+0.0710 vs H25xK64=+0.0085  ratio   8.4x
+  B=  4000: H1000xK4=+0.0592 vs H250xK16=+0.1181  ratio   0.5x
+  B= 16000: H1000xK16=+0.0765 vs H250xK64=+0.1445  ratio   0.5x
