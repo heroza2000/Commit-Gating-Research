@@ -23,11 +23,14 @@ paper measures that division. In a limit order book with reactive participants a
 known ground truth obtained from paired runs under common random numbers, a
 high-fidelity branch yields 0.100 bits about an action's causal effect over a
 frozen-state estimate, with a 90% bootstrap interval of [0.057, 0.142]. Two structural
-results follow from a 24-rung sweep. Information is <em>not</em> monotone in fidelity: it
-peaks when the branch horizon equals the effect window of the decision and falls by 39%
-when the horizon is four times that window, so simulating further than the quantity
-being estimated makes the estimate worse. And depth dominates breadth at a tight budget
-by roughly a factor of twelve. With the horizon fixed, information in the branch count
+results follow from a 24-rung sweep in which simulation depth and compute are held
+constant. Information is <em>not</em> monotone in the readout: the estimate peaks when the
+branch is averaged over the decision's effect window and loses 39% of its information
+when averaged over four times that window, so the loss belongs to the readout and not to
+the simulated horizon, which still contains the information discarded. Under a fixed
+budget the optimum is to match the readout to the effect window and spend the remainder
+on branches, once the budget affords about four of them; below the window depth dominates
+breadth by factors of 5.7 to 8.4 at matched compute, and above it the ordering reverses. With the horizon fixed, information in the branch count
 follows a saturating law with a half-saturation constant of 2.8 branches, so 25 branches
 recover 90% of what speculative evaluation can deliver. A null result is reported
 alongside: neither rung carries measurable information about the actor's hidden intent,
@@ -133,6 +136,10 @@ forward simulation. Against it, a 64-branch evaluation at the effect window yiel
 <p>Three runs of the same configuration returned 0.100, 0.127 and 0.145 bits, a spread
 large enough that a point estimate would misrepresent the result. Bootstrapping the
 holdout over 3,000 resamples gives a 90% interval of <strong>[0.057, 0.142]</strong>.
+That interval resamples within a single simulation, so it captures estimation noise but
+not simulation-to-simulation variance, and one of the three runs above falls outside it.
+The across-seed spread is the honest statement of uncertainty here, and it is wider than
+the bootstrap implies.
 The frozen-state rung itself contributes no measurable information: its role is triage,
 not estimation.</p>
 
@@ -141,45 +148,69 @@ admit-or-reject call rose from 0.766 to 0.771 across the same comparison. Inform
 about an effect and improvement in a thresholded decision are not the same quantity, and
 the second is the one an operator is paying for.</p>
 
-<h2>5. Information is not monotone in fidelity</h2>
+<h2>5. The readout window, not the simulated horizon</h2>
 
 <figure>
-  <img src="figs/fig1_horizon.png" alt="Information gained against branch horizon" style="width:100%">
+  <img src="figs/fig1_horizon.png" alt="Information gained against readout window" style="width:100%">
   <caption><strong>Figure 1.</strong> Information about the action's causal effect
-  against branch horizon, one curve per branch count, effect window fixed at
-  <span class="eq">W = 250</span> events. Every branch count peaks at
-  <span class="eq">H = W</span>.</caption>
+  against the readout window, one curve per branch count, effect window fixed at
+  <span class="eq">W = 250</span> events. Every branch was advanced the full 1,000
+  events, so all points cost the same compute and differ only in how much of the branch
+  the estimator averaged.</caption>
 </figure>
 
-<p class="first">Sweeping horizon and branch count against a fixed effect window gives
-the paper's central result. Information rises with horizon up to the effect window and
-<em>falls</em> beyond it. At 64 branches the gain runs 0.1445 at
-<span class="eq">H = W</span>, 0.1171 at <span class="eq">2W</span> and 0.0877 at
-<span class="eq">4W</span>: quadrupling the compute returns 61% of the information. The
-peak occurs at <span class="eq">H = W</span> for every branch count tested.</p>
+<p class="first">The sweep advanced every branch a fixed 1,000 events and emitted a
+running mean of the mid price at each checkpoint along the way. A curve in Figure 1 is
+therefore not a series of simulations of increasing depth. It is one simulation read over
+averaging windows of increasing length, and every point on every curve cost the same
+compute.</p>
 
-<p>The mechanism is straightforward once seen. Beyond the effect window the branch
-accumulates dynamics that are uncorrelated with the quantity being estimated, and that
-variance enters the estimator directly. The simulation is not merely wasting effort past
-<span class="eq">W</span>; it is averaging in noise.</p>
+<p>Read that way the result is sharper than a horizon effect. At 64 branches, averaging
+the first 250 events returns <strong>0.1445 bits</strong>; averaging all 1,000 events of
+the same paths returns <strong>0.0877</strong>. The information was present in the deeper
+branch and the estimator discarded 39% of it. Every branch count shows the same shape,
+with the maximum at an averaging window equal to the effect window.</p>
 
-<p>This refutes the concavity assumption that a ladder-shaped account of fidelity rests
-on. The failure is a peak, not a plateau, and a system that spends surplus budget on
-additional lookahead &mdash; the natural thing to do &mdash; degrades its own estimate.</p>
+<p>The mechanism is straightforward once seen. Beyond the effect window the running mean
+accumulates dynamics uncorrelated with the quantity being estimated, and that variance
+enters the estimator directly. The branch is not degraded by being advanced further; the
+readout is degraded by being averaged further.</p>
 
-<p>Two further consequences follow. Depth dominates breadth at a tight budget: one branch
-advanced 100 events returned 0.019 bits, while 64 branches advanced 10 events returned
-0.003 bits for six times the compute, a factor of roughly twelve in favour of depth. And
-total compute does not order the configurations, since two rungs of equal cost can differ
-by more than an order of magnitude in what they return. A controller that allocates by
-budget alone, without separating the two dimensions, will frequently buy the worse
-one.</p>
+<p>The distinction matters for system design. A controller holding deadline slack may
+advance a branch past <span class="eq">W</span> at no cost to estimate quality, provided
+the readout is truncated at <span class="eq">W</span>. What it must not do is let the
+averaging window follow the horizon &mdash; the natural implementation, and the wrong
+one. The design rule is to match the readout to the effect window; the familiar advice to
+stop simulating at <span class="eq">W</span> follows from compute economy rather than
+from estimation quality.</p>
+
+<figure>
+  <img src="figs/fig2_budget.png" alt="Information gained against budget, by readout window" style="width:100%">
+  <caption><strong>Figure 2.</strong> Information against notional budget
+  <span class="eq">B = KH</span>, one curve per readout window. The upper envelope is the
+  frontier; <span class="eq">H = W</span> owns it from 1,000 events upward.</caption>
+</figure>
+
+<p class="first">Holding branch count constant while varying the window changes total
+cost, so Figure 1 does not by itself answer the allocation question. Grouping the sweep by
+notional budget <span class="eq">B = KH</span> does. <span class="eq">H = W</span> is
+optimal at 1,000 events and above, where the budget affords four or more branches at the
+full window. Below that the best available window is shorter: at 400 events, four branches
+read to 100 beat sixteen read to 25. The rule carries a budget floor, and a controller
+operating beneath it should shorten the window rather than starve the branch count.</p>
+
+<p>Depth dominates breadth up to the effect window, and by less than a naive reading
+suggests. At matched compute the ratio is 5.7 at 100 events, 6.7 at 400 and 8.4 at 1,600.
+Above <span class="eq">W</span> the ordering reverses: at 16,000 events, sixteen branches
+read to 1,000 return 0.077 bits while 64 read to 250 return 0.145. Total compute therefore
+does not order the configurations, and a controller that allocates by budget alone,
+without separating the two dimensions, will frequently buy the worse one.</p>
 
 <h2>6. Where breadth stops paying</h2>
 
 <figure>
   <img src="figs/fig2_saturation.png" alt="Information gained against branch count" style="width:100%">
-  <caption><strong>Figure 2.</strong> Information against branch count at
+  <caption><strong>Figure 3.</strong> Information against branch count at
   <span class="eq">H = W</span>, with the fitted saturation law. Half-saturation at
   <span class="eq">c = 2.8</span> branches.</caption>
 </figure>
@@ -233,7 +264,7 @@ injections.</p>
 <p class="first"><strong>The environment is invented.</strong> Parameters were chosen for
 the study and the book is not calibrated against any venue. The ordering of the rungs and
 the location of the peak should be robust, since both follow from the relationship between
-the branch horizon and the effect window rather than from any parameter. The magnitudes
+the readout window and the effect window rather than from any parameter. The magnitudes
 should not be relied upon.</p>
 
 <p><strong>Branch fidelity is assumed correct.</strong> Supplying the branch with a wrong
@@ -258,10 +289,11 @@ that experiment has not been run.</p>
 
 <p class="first">Speculative evaluation at a commit boundary buys information that passive
 observation cannot, and the budget it consumes should be spent according to two rules
-rather than one. Set the branch horizon equal to the decision's effect window and do not
-exceed it, since beyond that point additional simulation degrades the estimate. Then
-choose the branch count from the fitted saturation law, which in this environment puts the
-useful ceiling near 25 branches.</p>
+rather than one. Match the readout window to the decision's effect window: averaging
+beyond it discards information the branch already contains. Advancing the branch past that
+point is wasteful rather than harmful, so under a budget the horizon stops at the window
+and the remainder buys branches, chosen from the fitted saturation law, which in this
+environment puts the useful ceiling near 25.</p>
 
 <p>The null result on intent is the more consequential finding for anyone building such a
 gate. A branch reveals what an action does, not what its author meant, and a system
