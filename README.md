@@ -13,30 +13,46 @@ The design specification this serves lives in the Claude doc
 
 ## Filing status
 
-**A US provisional patent application covering this work was filed on 27 December 2026.**
+**Two US provisional applications cover this work.** Both filed personally by
+Hero Ozagho as sole inventor, small entity, $130 each under fee code 2005,
+customer number 261056.
 
-| | |
-|---|---|
-| Application number | **64/235,374** |
-| Confirmation number | 1503 |
-| Patent Center number | 86766555 |
-| Docket | OZG-001 |
-| Filed | 27 December 2026, 2:36:24 PM ET |
-| Applicant / inventor | Hero Ozagho (filed personally, not through the LLC) |
-| Entity status | Small — $130, fee code 2005 |
-| Customer number | 261056 |
-| Title | Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary |
+| | First | Second |
+|---|---|---|
+| Application number | **64/235,374** | **64/235,720** |
+| Title | Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary | Window-Matched Estimation and Joint Budget Allocation for Speculative Evaluation at a Commit Boundary |
+| Docket | OZG-001 | OZG-002 |
+| Filed | 27 Dec 2026, 2:36:24 PM ET | 28 Dec 2026, 3:12:41 AM ET |
+| Confirmation | 1503 | 5928 |
+| Patent Center | 86766555 | 86785814 |
+| Deadline | **27 Dec 2027** | 28 Dec 2027 |
 
-**Non-provisional deadline: 27 December 2027.** No extensions exist. Missing it
-forfeits this priority date permanently.
+A single non-provisional can claim benefit of both. **Treat 27 December 2027 as
+the deadline** and file once, before the earlier of the two lapses. No extensions
+exist, and missing it forfeits both priority dates permanently.
 
-What the provisional claims: the two design rules measured here — horizon set to
-the effect window, branch count from the fitted saturation law — as a compute
-allocation method at a commit boundary. Claims 1-10, with the order book as one
-embodiment and agent calls, ledgers, industrial control and content platforms as
-others.
+### Why there are two
 
-What it does not claim: the privacy orientation and the Stackelberg framing, both
+The first provisional's Claim 1 requires setting the branch horizon equal to the
+effect window. On the evening of 27 December, re-reading the sweep showed that
+the information peak belongs to the *readout* window and not to the simulated
+horizon — so a competitor can simulate past W, read only the first W, never set
+the horizon to W, and obtain the same estimate without practising Claim 1. The
+second provisional claims the estimation rule directly and closes that gap. It
+also claims the budget-floor rule, which the first filing does not reach.
+
+The second filing deliberately omits the response-perturbation material of the
+first filing's claims 7-8, which two prior-art reads rated high-exposure, and
+corrects two errors carried in the first: the "factor of roughly twelve", which
+the data does not produce, and the unqualified statement that extending
+simulation degrades the estimate.
+
+What the two provisionals claim between them: the allocation rules measured here
+— readout matched to the decision's effect window, branch count from the fitted
+saturation law, joint selection of both under a budget with a calibrated floor —
+as a compute allocation method at a commit boundary.
+
+What neither claims: the privacy orientation and the Stackelberg framing, both
 dropped after the prior-art read. The intent-inference framing is dead for a
 separate reason, measured here — see the result below.
 
@@ -56,13 +72,20 @@ receipt in hand:
 - foreign access authorisation was granted in the ADS, so participating offices
   can retrieve the application if priority is ever claimed abroad
 
-### Loose end for the non-provisional
+### Loose ends for the non-provisional
 
-The specification's Brief Description of the Drawings describes FIG. 1-4, but no
-drawings were filed. Provisionals do not require them and the substance is in the
-text — FIG. 3 and FIG. 4 are the data already tabulated at [0027] and [0031],
-FIG. 1 and FIG. 2 are described in [0022] and the embodiment text. Add the four
-figures to the non-provisional.
+The first specification's Brief Description of the Drawings describes FIG. 1-4,
+but no drawings were filed with it. Provisionals do not require them and the
+substance is in the text. Add the figures to the non-provisional, drawn from the
+filed text rather than from current understanding — anything drawn that the text
+does not describe is new matter and loses the 2026 date. The second filing has
+its two figures attached, so this applies only to the first.
+
+The metareasoning literature is unsearched. Russell and Wefald's value of
+computation (1991), Hansen and Zilberstein on anytime algorithms, and recent
+deadline-aware allocation work are the nearest named field to this problem and
+none of it has been read. Do that before the non-provisional is drafted; it may
+change what is worth claiming.
 
 ### Still outstanding
 
