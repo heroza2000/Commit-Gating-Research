@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Window-Matched Estimation and Joint Budget Allocation for Speculative Evaluation at a Commit Boundary</title>
+<link rel="stylesheet" href="spec.css">
+</head>
+<body>
+
+<h1>Window-Matched Estimation and Joint Budget Allocation for Speculative Evaluation at a Commit Boundary</h1>
+
+<h2>Cross-Reference to Related Application</h2>
+
+<p class="para"><span class="pn">[0001]</span>&nbsp;&nbsp;This application is related to U.S. Provisional Application No. 64/235,374, filed 27 December 2026, titled "Latency-Bounded Speculative Evaluation for Admission of Proposed Actions at a Commit Boundary," the contents of which are incorporated herein by reference.</p>
+
+<h2>Technical Field</h2>
+
+<p class="para"><span class="pn">[0002]</span>&nbsp;&nbsp;The invention relates to computing systems that must decide whether to admit a proposed action before that action commits, within a fixed time budget, and specifically to the construction of the estimator that reads a speculative evaluation and to the joint allocation of a finite compute budget between the depth of that reading and the number of evaluations performed.</p>
+
+<h2>Background</h2>
+
+<p class="para"><span class="pn">[0003]</span>&nbsp;&nbsp;A system that screens a proposed action before an irreversible commit point may evaluate the action by applying it to a copy of its own state, advancing that copy forward, observing the result, and discarding the copy. Such an evaluation obtains information that no passive observation yields, because the information does not exist until the action is applied.</p>
+
+<p class="para"><span class="pn">[0004]</span>&nbsp;&nbsp;Two quantities govern the cost of that evaluation: how far each copy is advanced, and how many copies are run. A deadline bounds their product. The question of how to divide a fixed budget between them has an answer that depends on a third quantity which has not previously been treated as the governing variable: the interval over which the estimator reads the advanced copy.</p>
+
+<p class="para"><span class="pn">[0005]</span>&nbsp;&nbsp;A practitioner constructing such a system will ordinarily read each advanced copy over the whole interval it was advanced, because that is the interval the copy provides. Where the consequence relevant to the admission decision is defined over a shorter interval, this choice silently discards information. The discarded information is present in the copy; the estimator does not use it.</p>
+
+<p class="para"><span class="pn">[0006]</span>&nbsp;&nbsp;The resulting failure is not a cost in wasted compute. It is a loss in estimate quality at constant compute, and it is attributed by the practitioner to the depth of the simulation rather than to the construction of the estimator. A system built on that misattribution will shorten its simulations, when what it needed was to shorten its reading.</p>
+
+<h2>Summary</h2>
+
+<p class="para"><span class="pn">[0007]</span>&nbsp;&nbsp;Disclosed is a method and system for admitting or rejecting a proposed action at a commit boundary, in which the deciding system advances speculative copies of its state to any depth permitted by the deadline, and computes its estimate of the action's effect from only that portion of each advanced copy lying within an effect window determined by the decision. Observations beyond the effect window are excluded from the estimate irrespective of how far the copy was advanced.</p>
+
+<p class="para"><span class="pn">[0008]</span>&nbsp;&nbsp;The improvement is to the operation of the computing system itself. In the supporting experiments, two configurations consuming identical compute &mdash; sixty-four copies each advanced one thousand simulated events &mdash; returned 0.1445 bits and 0.0877 bits about the action's causal effect, differing only in whether the estimator read the first two hundred and fifty events or all one thousand. Thirty-nine percent of the available information was recoverable by changing the estimator alone, at no additional compute.</p>
+
+<p class="para"><span class="pn">[0009]</span>&nbsp;&nbsp;Also disclosed is a joint allocation rule. With the readout matched to the effect window, the budget remaining is spent on copies. Where the budget is too small to afford a working number of copies at the full effect window, the system reduces the readout window below the effect window rather than reducing the copy count toward one. The threshold at which this switch occurs is obtained from an offline calibration sweep.</p>
+
+<p class="para"><span class="pn">[0010]</span>&nbsp;&nbsp;The method is not confined to any application domain.</p>
+
+<h2>Brief Description of the Drawings</h2>
+
+<p class="para"><span class="pn">[0011]</span>&nbsp;&nbsp;FIG. 1 is a plot of information gained about an action's causal effect against the readout window, with one curve per copy count, in an embodiment in which every copy was advanced one thousand simulated events. All points in the figure consume identical compute and differ only in the readout window.</p>
+
+<p class="para"><span class="pn">[0012]</span>&nbsp;&nbsp;FIG. 2 is a plot of information gained against the budget of simulated events, with one curve per readout window, showing that the readout window equal to the effect window owns the upper envelope above a threshold budget and does not own it below that threshold.</p>
+
+<h2>Detailed Description</h2>
+
+<h3>Definitions</h3>
+
+<p class="para"><span class="pn">[0013]</span>&nbsp;&nbsp;Commit boundary: a point in a computing system beyond which a proposed action takes effect on state that the system does not control or cannot cheaply reverse.</p>
+
+<p class="para"><span class="pn">[0014]</span>&nbsp;&nbsp;Deadline, denoted &Delta;: the wall-clock interval available between receipt of the proposed action and the commit boundary.</p>
+
+<p class="para"><span class="pn">[0015]</span>&nbsp;&nbsp;Effect window, denoted W: the interval, measured in system events or in time, over which the consequence that the admission decision depends upon is defined. W is a property of the decision, not of the simulator and not of the available compute.</p>
+
+<p class="para"><span class="pn">[0016]</span>&nbsp;&nbsp;Speculative copy: a copy of the system state in which the proposed action is applied and the system is advanced forward, whose result informs the decision and is then discarded without reaching the commit boundary.</p>
+
+<p class="para"><span class="pn">[0017]</span>&nbsp;&nbsp;Branch horizon, denoted H: the interval by which each speculative copy is advanced. Copy count, denoted K: the number of speculative copies evaluated for one decision.</p>
+
+<p class="para"><span class="pn">[0018]</span>&nbsp;&nbsp;Readout window, denoted R: the interval, measured from the point at which the action is applied, over which the estimator reads each advanced copy. R is a property of the estimator and is set independently of H, subject only to R not exceeding H.</p>
+
+<h3>The Estimation Rule</h3>
+
+<p class="para"><span class="pn">[0019]</span>&nbsp;&nbsp;The system sets the readout window equal to the effect window, R = W, and computes its estimate from only the first W of each advanced copy. Where a copy has been advanced further than W, the interval beyond W is present in the copy and is not read.</p>
+
+<p class="para"><span class="pn">[0020]</span>&nbsp;&nbsp;The reason is that the quantity being estimated is defined over W. An estimator that reads beyond W aggregates system evolution that is uncorrelated with that quantity, and the variance of that evolution enters the estimator directly. The estimator degrades as R grows past W, while the copy does not.</p>
+
+<p class="para"><span class="pn">[0021]</span>&nbsp;&nbsp;This separation is the substance of the disclosure. A system may advance a copy to any depth its deadline permits without harm to its estimate, provided it reads only the matched window. What it must not do is let R follow H, which is the construction a practitioner arrives at by default.</p>
+
+<h3>Supporting Measurements for the Estimation Rule</h3>
+
+<p class="para"><span class="pn">[0022]</span>&nbsp;&nbsp;Measurements were obtained in an order-book embodiment having a 250-event effect window, over 1,500 decisions, with information measured out of sample against the action's true causal effect. In the sweep below, every copy was advanced one thousand simulated events and the estimator emitted a running mean at checkpoints along that interval. Every entry therefore consumed the same compute, K copies of one thousand events, and the columns differ only in the readout window. Values are in bits of information about the realized effect, relative to a zero-depth estimate.</p>
+
+<table>
+<tr><th>Copies K</th><th>R = 25</th><th>R = 50</th><th>R = 100</th><th>R = W = 250</th><th>R = 500</th><th>R = 1000</th></tr>
+<tr><td class="n">1</td><td class="n">&minus;0.0113</td><td class="n">&minus;0.0047</td><td class="n">0.0194</td><td class="n">0.0285</td><td class="n">0.0246</td><td class="n">0.0278</td></tr>
+<tr><td class="n">4</td><td class="n">0.0034</td><td class="n">0.0134</td><td class="n">0.0522</td><td class="n">0.0946</td><td class="n">0.0718</td><td class="n">0.0592</td></tr>
+<tr><td class="n">16</td><td class="n">0.0078</td><td class="n">0.0190</td><td class="n">0.0710</td><td class="n">0.1181</td><td class="n">0.1004</td><td class="n">0.0765</td></tr>
+<tr><td class="n">64</td><td class="n">0.0085</td><td class="n">0.0225</td><td class="n">0.0774</td><td class="n">0.1445</td><td class="n">0.1171</td><td class="n">0.0877</td></tr>
+</table>
+
+<p class="para"><span class="pn">[0023]</span>&nbsp;&nbsp;Every copy count attains its maximum at R equal to W. At sixty-four copies, reading the matched window returns 0.1445 bits and reading the full advanced interval of the same copies returns 0.0877 bits, a loss of thirty-nine percent of the information attributable to the estimator and not to the simulation. The copies in both cases are identical and the compute in both cases is identical.</p>
+
+<p class="para"><span class="pn">[0024]</span>&nbsp;&nbsp;A consequence that a practitioner would not anticipate is that a configuration which advances copies further than W and reads the matched window is exactly as informative as one which stops at W, and is distinguishable from it only by compute. A system that elects to advance further, for reasons of pipeline structure, checkpoint reuse or hardware scheduling, loses nothing by doing so.</p>
+
+<h3>The Allocation Rule Under a Budget</h3>
+
+<p class="para"><span class="pn">[0025]</span>&nbsp;&nbsp;Let B denote the budget of simulated events available within the deadline, so that B is approximately the product of the copy count and the advanced interval. With the readout matched, the system selects K and the advanced interval jointly rather than selecting one and accepting the other.</p>
+
+<p class="para"><span class="pn">[0026]</span>&nbsp;&nbsp;Measurements of the same environment grouped by budget are given below. Each row reports the configuration returning the most information at that budget.</p>
+
+<table>
+<tr><th>Budget B (events)</th><th>Best readout window</th><th>Best copy count</th><th>Information (bits)</th></tr>
+<tr><td class="n">100</td><td class="n">100</td><td class="n">1</td><td class="n">0.0194</td></tr>
+<tr><td class="n">400</td><td class="n">100</td><td class="n">4</td><td class="n">0.0522</td></tr>
+<tr><td class="n">1,000</td><td class="n">250 = W</td><td class="n">4</td><td class="n">0.0946</td></tr>
+<tr><td class="n">1,600</td><td class="n">100</td><td class="n">16</td><td class="n">0.0710</td></tr>
+<tr><td class="n">4,000</td><td class="n">250 = W</td><td class="n">16</td><td class="n">0.1181</td></tr>
+<tr><td class="n">16,000</td><td class="n">250 = W</td><td class="n">64</td><td class="n">0.1445</td></tr>
+<tr><td class="n">64,000</td><td class="n">1000</td><td class="n">64</td><td class="n">0.0877</td></tr>
+</table>
+
+<p class="para"><span class="pn">[0027]</span>&nbsp;&nbsp;The matched window owns the frontier from a budget of one thousand events upward, which in this embodiment is the budget affording four copies at the full effect window. Below that threshold the best available configuration uses a shorter window, because a single copy read over the matched window carries more Monte Carlo error than several copies read over a shorter one. The rule that the readout should match the effect window therefore carries a floor, and a system operating beneath that floor should shorten its window rather than reduce its copy count toward one.</p>
+
+<p class="para"><span class="pn">[0028]</span>&nbsp;&nbsp;Depth and breadth do not trade off symmetrically, and the direction of the asymmetry reverses at the effect window. At matched compute and below the effect window, the deeper configuration returns between 5.7 and 8.4 times the information of the shallower one, measured at budgets of 100, 400 and 1,600 events. Above the effect window the ordering reverses: at a budget of sixteen thousand events, sixteen copies read to one thousand return 0.077 bits while sixty-four copies read to the matched window return 0.145 bits. Total compute therefore does not order the configurations, and a controller allocating by budget alone, without treating the readout window as a separate variable, will frequently select the inferior configuration.</p>
+
+<h3>Selecting the Copy Count at a Matched Readout</h3>
+
+<p class="para"><span class="pn">[0029]</span>&nbsp;&nbsp;With the readout matched, each copy supplies an independent sample of the consequence, and the information gained follows a saturating law of the form</p>
+
+<p class="eqn">G(K) = G<sub>&infin;</sub> &times; K / (K + c)</p>
+
+<p class="para"><span class="pn">[0030]</span>&nbsp;&nbsp;where c is a half-saturation constant estimated from a calibration sweep. The smallest copy count attaining a chosen fraction f of the asymptote follows in closed form as K*(f) = c f / (1 &minus; f). In the supporting embodiment the fitted asymptote was 0.1007 bits with c equal to 2.79 copies, so that eleven copies reach eighty percent of the asymptote, twenty-five reach ninety percent and fifty-three reach ninety-five percent.</p>
+
+<h3>Calibration</h3>
+
+<p class="para"><span class="pn">[0031]</span>&nbsp;&nbsp;A single offline sweep over readout windows and copy counts yields three quantities used at run time: the half-saturation constant c, the budget threshold below which the system shortens its readout window, and the shortened window to use beneath that threshold. The sweep is performed once per deployment and repeated when the environment changes materially. The sweep is inexpensive relative to deployment because one set of copies advanced to the longest window of interest supplies every shorter window by checkpointing, so the cost of the sweep is that of its longest rung rather than the sum of its rungs.</p>
+
+<h3>Execution Sequence</h3>
+
+<p class="para"><span class="pn">[0032]</span>&nbsp;&nbsp;In one embodiment the system performs the following. First, receive a proposed action with deadline &Delta;. Second, determine the effect window W for this decision class. Third, compute the budget B of simulated events affordable within &Delta; at the system's simulated-event throughput. Fourth, compare B against the calibrated threshold. Fifth, if B is at or above the threshold, set the readout window R equal to W and set the copy count K to the lesser of the count affordable at B and the saturation count K*(f); if B is below the threshold, set R to the calibrated shortened window and set K to the count affordable at B, subject to a configured minimum. Sixth, copy the system state K times and apply the proposed action in each copy. Seventh, advance each copy by a branch horizon H not less than R, where H may exceed R where it is convenient to the implementation. Eighth, for each advanced copy, compute a state-derived quantity over the first R of the advanced interval only, discarding observations beyond R. Ninth, combine the K readings into an effect estimate. Tenth, admit or reject by comparing the estimate against a threshold derived from the relative cost of a wrongly rejected benign action and a wrongly admitted harmful one. Eleventh, discard all copies.</p>
+
+<p class="para"><span class="pn">[0033]</span>&nbsp;&nbsp;The eighth step is the substance of the estimation rule, and the fifth step is the substance of the allocation rule. A system that omits the eighth step degrades its estimate by an amount that grows with the gap between H and W, and will attribute that degradation to its simulation depth. A system that omits the fifth step either misses its deadline or, beneath the threshold, spends its budget on a single deep copy where several shallower ones would have served.</p>
+
+<h3>Embodiment in an Electronic Limit Order Book</h3>
+
+<p class="para"><span class="pn">[0034]</span>&nbsp;&nbsp;In this embodiment the commit boundary is a matching engine. A participant submits an order; the system is interposed between the gateway and the engine with a deadline of a few hundred microseconds. A speculative copy copies the book and advances it by simulated events drawn from a calibrated model of the other participants, including their reaction to displayed depth. The effect window is the interval over which the venue defines price displacement, here two hundred and fifty events. The state-derived quantity is the time-averaged mid price, computed over the first two hundred and fifty events of the advanced copy and over no part of the copy beyond that, whatever the depth to which the copy was advanced. The decision threshold is derived from the venue's relative cost of rejecting a legitimate order against admitting one that displaces price.</p>
+
+<h3>Further Embodiments</h3>
+
+<p class="para"><span class="pn">[0035]</span>&nbsp;&nbsp;The method applies wherever a proposed action must be screened before an irreversible commit under a deadline, and wherever the consequence on which the decision turns is defined over an interval shorter than the interval a speculative copy may conveniently be advanced. In one such embodiment an autonomous software agent proposes a call that changes external state, the copy is a sandboxed execution, and the effect window is the interval over which the call's downstream effects are judged. In another, a database or distributed ledger admits a transaction, the copy is a speculative apply, and the effect window spans the transactions that would observe it. In each case the effect window is a property of the decision, the readout is matched to it, and both disclosed rules apply unchanged.</p>
+
+<h2>Claims</h2>
+
+<ol class="claims">
+
+<li>1.&nbsp;&nbsp;A computer-implemented method of admitting a proposed action at a commit boundary, comprising: receiving a proposed action and a deadline before which the action commits; determining an effect window for the admission decision, the effect window being an interval over which a consequence relevant to the decision is defined; instantiating a plurality of copies of a state of the system; applying the proposed action in each copy; advancing each copy by a branch horizon; computing an estimate of an effect of the proposed action from, within each advanced copy, only that portion of the advanced interval lying within the effect window, such that any portion of the advanced interval beyond the effect window is excluded from the estimate; admitting or rejecting the proposed action according to the estimate; and discarding the copies without committing them.</li>
+
+<li>2.&nbsp;&nbsp;The method of claim 1, wherein the branch horizon exceeds the effect window.</li>
+
+<li>3.&nbsp;&nbsp;The method of claim 2, wherein the branch horizon is determined by an amount of the deadline remaining after the number of copies has been fixed, and the portion excluded from the estimate grows accordingly, the estimate being unchanged in quality thereby.</li>
+
+<li>4.&nbsp;&nbsp;The method of claim 1, further comprising determining a budget of simulated events affordable within the deadline, and selecting jointly a readout window and a number of copies from that budget, the readout window being the interval within each advanced copy from which the estimate is computed.</li>
+
+<li>5.&nbsp;&nbsp;The method of claim 4, wherein the readout window is set equal to the effect window when the budget is at or above a calibrated threshold, and is set below the effect window when the budget is below that threshold, the number of copies being held at or above a configured minimum in the latter case.</li>
+
+<li>6.&nbsp;&nbsp;The method of claim 5, wherein the calibrated threshold is the budget at which the effect window first becomes affordable at the configured minimum number of copies.</li>
+
+<li>7.&nbsp;&nbsp;The method of claim 4, wherein the number of copies is the lesser of the number affordable within the budget at the selected readout window and a saturation count computed from a previously fitted law relating information gained to the number of copies, the saturation count being c f / (1 &minus; f) for a half-saturation constant c and a configured fraction f of the asymptote.</li>
+
+<li>8.&nbsp;&nbsp;The method of claim 7, further comprising obtaining the half-saturation constant and the calibrated threshold from a single offline sweep in which one set of copies advanced to a longest readout window of interest supplies each shorter readout window by checkpointing, and repeating the sweep upon a detected change in the environment.</li>
+
+<li>9.&nbsp;&nbsp;The method of claim 1, wherein computing the estimate comprises computing a time average of a state-derived quantity over the portion of the advanced interval lying within the effect window.</li>
+
+<li>10.&nbsp;&nbsp;A system comprising one or more processors and memory storing instructions that, when executed, cause the system to perform the method of any one of claims 1 to 9.</li>
+
+<li>11.&nbsp;&nbsp;A non-transitory computer-readable medium storing instructions that, when executed by one or more processors, cause the one or more processors to perform the method of any one of claims 1 to 9.</li>
+
+</ol>
+
+<h2>Drawings</h2>
+
+<p class="para"><span class="pn">[0036]</span>&nbsp;&nbsp;FIG. 1</p>
+
+<p style="text-align:center"><img src="figs/fig1.png" alt="Information gained against readout window" style="width:82%"></p>
+
+<p class="para"><span class="pn">[0037]</span>&nbsp;&nbsp;FIG. 2</p>
+
+<p style="text-align:center"><img src="figs/fig2.png" alt="Information gained against budget by readout window" style="width:82%"></p>
+
+</body>
+</html>

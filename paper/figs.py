@@ -61,10 +61,10 @@ for H in HS:
     ax.plot(t.events, t.gain, color=SHADE[H], linestyle=STYLE[H],
             marker="o", markersize=2.6,
             linewidth=1.3 if H == 250 else 0.9,
-            label=f"$H={H}$" + (" $=W$" if H == 250 else ""))
+            label=f"$R={H}$" + (" $=W$" if H == 250 else ""))
 ax.axhline(0, color="0.85", linewidth=0.5)
 ax.set_xscale("log")
-ax.set_xlabel("budget $B = KH$ (simulated events)")
+ax.set_xlabel("budget $B = KR$ (simulated events)")
 ax.set_ylabel("information gained (bits)")
 ax.legend(frameon=False, loc="upper left", handlelength=1.9, ncol=2,
           columnspacing=1.0)
